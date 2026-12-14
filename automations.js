@@ -4,7 +4,6 @@
 // ============================================================
 
 (function () {
-  const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let userAccounts = [];
   let userAutomations = [];
   let loadedReels = [];
