@@ -109,7 +109,13 @@
   function addUserMsg(text) {
     if (!messagesEl) return;
     const wrap = document.createElement('div');
-    wrap.innerHTML = `<div class="chat-bubble user">${text}</div><div class="chat-time right">${timeNow()}</div>`;
+    const bubble = document.createElement('div');
+    bubble.className = 'chat-bubble user';
+    bubble.textContent = text;
+    const time = document.createElement('div');
+    time.className = 'chat-time right';
+    time.textContent = timeNow();
+    wrap.append(bubble, time);
     messagesEl.appendChild(wrap);
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
