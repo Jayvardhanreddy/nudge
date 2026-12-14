@@ -82,7 +82,7 @@
     if (simComment) {
       simComment.innerHTML = isAll
         ? '💬 "Awesome video! 🔥"'
-        : `💬 "Can you send the <strong>${kw.split(',')[0].trim().toUpperCase()}</strong>?"`;
+        : `💬 "Can you send the <strong>${escapeHtml(kw.split(',')[0].trim().toUpperCase())}</strong>?"`;
     }
     if (simPublicReply) {
       if (reply) {
@@ -177,7 +177,11 @@
           card.classList.add('selected');
         }
 
-        const thumb = reel.thumbnailUrl || 'https://placehold.co/180x320/121217/6366f1?text=Reel';
+        let thumb = 'https://placehold.co/180x320/121217/6366f1?text=Reel';
+        try {
+          const parsedThumb = new URL(String(reel.thumbnailUrl || ''));
+          if (parsedThumb.protocol === 'https:' || parsedThumb.protocol === 'http:') thumb = parsedThumb.toString();
+        } catch {}
         const title = (reel.caption || 'Instagram Post').slice(0, 36);
         const isReel = (reel.mediaType === 'VIDEO') || (reel.mediaProductType === 'REELS');
 
