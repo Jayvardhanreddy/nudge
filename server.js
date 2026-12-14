@@ -1372,11 +1372,15 @@ app.post('/api/admin/config/prices', requireAdmin, async (request, response) => 
 app.post('/api/admin/config/coupon', requireAdmin, async (request, response) => {
   try {
     const { code, discount } = request.body || {};
-    if (!code || !discount) return response.status(400).json({ error: 'Code and discount required' });
+    const normalizedCode = typeof code === 'string' ? code.trim().toUpperCase() : '';
+    const numericDiscount = Number(discount);
+    if (!/^[A-Z0-9_-]{3,32}$/.test(normalizedCode) || !Number.isFinite(numericDiscount) || numericDiscount <= 0 || numericDiscount > 100) {
+      return response.status(400).json({ error: 'Coupon code must be 3-32 letters/numbers/_/- and discount must be between 1 and 100.' });
+    }
     if (db.collections) {
       await db.collections().coupons.updateOne(
-        { _id: code.toUpperCase() }, 
-        { $set: { discount: Number(discount), created_at: new Date() } },
+        { _id: normalizedCode },
+        { $set: { discount: numericDiscount, created_at: new Date() } },
         { upsert: true }
       );
     }
