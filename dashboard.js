@@ -14,6 +14,10 @@
 
   // Authentication is cookie-based; never send bearer tokens from localStorage.
   window.getAuthHeaders = function (extraHeaders = {}) { return { ...extraHeaders }; };
+  const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => {
+    const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+    return entities[char];
+  });
 
   // 1. Sidebar Collapsing Logic
   const savedCollapsed = localStorage.getItem('comment2dm_sidebar_collapsed') === 'true';
@@ -246,7 +250,7 @@
               </div>
               <div>
                 <strong style="color:#fff; font-size:0.9rem; display:block;">${label}</strong>
-                <small style="color:var(--ink-secondary); font-size:0.8rem;">Trigger: <code style="color:var(--accent-light);">${item.keyword || 'All comments'}</code></small>
+                <small style="color:var(--ink-secondary); font-size:0.8rem;">Trigger: <code style="color:var(--accent-light);">${escapeHtml(item.keyword || 'All comments')}</code></small>
               </div>
             </div>
             <div style="display:flex; align-items:center; gap:12px;">

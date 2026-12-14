@@ -213,8 +213,11 @@
     list.innerHTML = utmHistory.slice(-5).reverse().map(url => `
       <div class="utm-history-item">
         <span style="font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:80%;">${escapeHtml(url)}</span>
-        <button onclick="navigator.clipboard.writeText('${escapeHtml(url).replace(/'/g, "\\'")}').then(()=>{})" style="background:none;border:none;color:#818cf8;cursor:pointer;font-size:0.75rem;flex-shrink:0;">📋</button>
+        <button type="button" data-copy-url="${escapeHtml(url)}" style="background:none;border:none;color:#818cf8;cursor:pointer;font-size:0.75rem;flex-shrink:0;">📋</button>
       </div>`).join('');
+    list.querySelectorAll('[data-copy-url]').forEach(button => {
+      button.addEventListener('click', () => navigator.clipboard.writeText(button.getAttribute('data-copy-url') || ''));
+    });
   }
 
   document.getElementById('buildUtmBtn')?.addEventListener('click', () => {
