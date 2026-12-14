@@ -121,7 +121,7 @@ let db;
 let mongo;
 let rz;
 const cache = new Map();
-const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'jayvardhanreddy2008@gmail.com').trim().toLowerCase();
+const ADMIN_EMAIL = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 
 async function store() {
   if (db) return db;
@@ -153,7 +153,7 @@ async function auth(req) {
 async function entitlement(uid) {
   const d = await store();
   const user = await d.collection('users').findOne({ id: uid }, { projection: { email: 1 } });
-  if (user?.email?.toLowerCase() === ADMIN_EMAIL) {
+  if (ADMIN_EMAIL && user?.email?.toLowerCase() === ADMIN_EMAIL) {
     return {
       plan: 'elite',
       isAdmin: true,
@@ -382,16 +382,43 @@ async function verify(req, res) {
   const sig = String(req.body?.razorpay_signature || '');
   if (!sid || !pid || !sig) return res.status(400).json({ error: 'Incomplete payment verification data.' });
 
-  const exp = crypto.createHmac('sha256', process.env.RAZORPAY_KEY_SECRET).update(pid + '|' + sid).digest('hex');
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!secret) return res.status(503).json({ error: 'Payment verification is not configured.' });
+  const exp = crypto.createHmac('sha256', secret).update(pid + '|' + sid).digest('hex');
   if (!equal(exp, sig)) return res.status(400).json({ error: 'Payment signature verification failed.' });
 
   const d = await store();
   const s = await d.collection('subscriptions').findOne({ razorpay_subscription_id: sid, user_id: u.id });
   if (!s) return res.status(404).json({ error: 'Subscription record not found.' });
 
+  const r = await razor();
+  if (!r) return res.status(503).json({ error: 'Payment provider is unavailable.' });
+  let remoteSubscription;
+  let remotePayment;
+  try {
+    [remoteSubscription, remotePayment] = await Promise.all([
+      r.subscriptions.fetch(sid),
+      r.payments.fetch(pid)
+    ]);
+  } catch {
+    return res.status(502).json({ error: 'Unable to confirm payment with Razorpay. Please retry.' });
+  }
+
+  const providerOwner = String(remoteSubscription?.notes?.user_id || '');
+  const providerStatus = String(remoteSubscription?.status || '');
+  const paymentSubscriptionId = String(remotePayment?.subscription_id || '');
+  if (
+    providerOwner !== String(u.id) ||
+    paymentSubscriptionId !== sid ||
+    remotePayment?.status !== 'captured' ||
+    providerStatus !== 'active'
+  ) {
+    return res.status(409).json({ error: 'Razorpay has not confirmed an active, captured subscription payment.' });
+  }
+
   await d.collection('subscriptions').updateOne(
-    { _id: s._id },
-    { $set: { status: 'active', razorpay_payment_id: pid, updated_at: new Date().toISOString() } }
+    { _id: s._id, user_id: u.id, razorpay_subscription_id: sid },
+    { $set: { status: 'active', razorpay_payment_id: pid, verified_at: new Date().toISOString(), updated_at: new Date().toISOString() } }
   );
   return res.json({ verified: true, plan: s.plan });
 }
