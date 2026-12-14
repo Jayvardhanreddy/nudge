@@ -217,7 +217,7 @@
       </div>`).join('');
     list.querySelectorAll('[data-copy-url]').forEach(button => {
       button.addEventListener('click', () => navigator.clipboard.writeText(button.getAttribute('data-copy-url') || ''));
-    });;
+    });
   }
 
   document.getElementById('buildUtmBtn')?.addEventListener('click', () => {
