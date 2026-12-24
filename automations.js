@@ -563,12 +563,6 @@
     });
   }
 
-  function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-  }
-
   // Initial Data Load
   async function init() {
     try {
