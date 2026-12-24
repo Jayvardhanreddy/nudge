@@ -4,7 +4,6 @@
 // ============================================================
 
 (function () {
-  const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let userAccounts = [];
   let userAutomations = [];
   let loadedReels = [];
@@ -561,6 +560,12 @@
 
       automationsListGrid.appendChild(card);
     });
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
   }
 
   // Initial Data Load
